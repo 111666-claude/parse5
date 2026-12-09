@@ -106,3 +106,26 @@ export function parseFragment<T extends TreeAdapterTypeMap = DefaultTreeAdapterM
 
     return parser.getFragment();
 }
+
+/**
+ * Parses an HTML fragment with source-document context information.
+ *
+ * The returned {@link FragmentWithSource.fragment} is produced by the same fragment
+ * parsing path as {@link parseFragment}; the accompanying {@link FragmentWithSource.source}
+ * records the fragment's position in the original document and the context element's source
+ * location and ancestor path, with helpers to map fragment-relative locations (nodes,
+ * attributes and text) back to original-document ranges.
+ *
+ * See {@link parseFragmentWithSource} in `parser/fragment-source.ts` for the full options
+ * and examples.
+ */
+export {
+    parseFragmentWithSource,
+    getSourcePosition,
+    type SourcePosition,
+    type FragmentContextNodeSource,
+    type FragmentContextSource,
+    type FragmentSourceMapping,
+    type ParseFragmentWithSourceOptions,
+    type FragmentWithSource,
+} from './parser/fragment-source.js';
