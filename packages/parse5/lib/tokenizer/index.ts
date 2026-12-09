@@ -191,6 +191,8 @@ export class Tokenizer {
     public preprocessor: Preprocessor;
 
     protected paused = false;
+    /** Set once {@link cancel} is called; the tokenizer can never resume afterwards. */
+    protected cancelled = false;
     /** Ensures that the parsing loop isn't run multiple times at once. */
     protected inLoop = false;
 
@@ -428,6 +430,11 @@ export class Tokenizer {
     }
 
     public resume(writeCallback?: () => void): void {
+        if (this.cancelled) {
+            writeCallback?.();
+            return;
+        }
+
         if (!this.paused) {
             throw new Error('Parser was already resumed');
         }
@@ -444,7 +451,52 @@ export class Tokenizer {
         }
     }
 
+    /** Whether the parsing loop is currently on the stack (e.g. inside a token handler). */
+    public get parsingInProgress(): boolean {
+        return this.inLoop;
+    }
+
+    /**
+     * Absolute UTF-16 code-unit offset of the parsing frontier: the index at which the next input
+     * code unit would be read. Units already compacted out of {@link Preprocessor.html} are accounted
+     * for via `droppedBufferSize`. A trailing incomplete surrogate or token is reported at its start.
+     */
+    public getConsumedOffset(): number {
+        const { droppedBufferSize, html, pos } = this.preprocessor;
+        return droppedBufferSize + Math.min(pos + 1, html.length);
+    }
+
+    /**
+     * Stops parsing permanently and releases the buffered input and any in-progress token.
+     * Called when a streaming parse is cancelled. The tokenizer must not be used afterwards;
+     * `write`, `resume` and `insertHtmlAtCurrentPos` become no-ops.
+     */
+    public cancel(): void {
+        if (this.cancelled) return;
+
+        this.cancelled = true;
+        this.active = false;
+        this.paused = true;
+
+        this.currentToken = null;
+        this.currentCharacterToken = null;
+        this.currentAttr = { name: '', value: '' };
+        this.currentAttrLocation = null;
+        this.currentAttrNames = null;
+        this.runStart = 0;
+        this.runEnd = 0;
+        this.entityStartPos = 0;
+        this.consumedAfterSnapshot = 0;
+
+        this.preprocessor.reset();
+    }
+
     public write(chunk: string, isLastChunk: boolean, writeCallback?: () => void): void {
+        if (this.cancelled) {
+            writeCallback?.();
+            return;
+        }
+
         this.active = true;
         this.preprocessor.write(chunk, isLastChunk);
         this._runParsingLoop();
@@ -455,6 +507,8 @@ export class Tokenizer {
     }
 
     public insertHtmlAtCurrentPos(chunk: string): void {
+        if (this.cancelled) return;
+
         this.active = true;
         this.preprocessor.insertHtmlAtCurrentPos(chunk);
         this._runParsingLoop();

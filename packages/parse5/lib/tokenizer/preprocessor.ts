@@ -138,6 +138,26 @@ export class Preprocessor {
         this.lastChunkWritten = isLastChunk;
     }
 
+    /**
+     * Releases the buffered input and resets all position/line accounting to the initial state.
+     * Used when a streaming parse is cancelled so the retained input string (and any string
+     * slices sharing its backing store) can be collected.
+     */
+    public reset(): void {
+        this.html = '';
+        this.pos = -1;
+        this.lastGapPos = -2;
+        this.gapStack.length = 0;
+        this.skipNextNewLine = false;
+        this.lastChunkWritten = false;
+        this.endOfChunkHit = false;
+        this.isEol = false;
+        this.lineStartPos = 0;
+        this.droppedBufferSize = 0;
+        this.line = 1;
+        this.lastErrOffset = -1;
+    }
+
     public insertHtmlAtCurrentPos(chunk: string): void {
         this.html = this.html.substring(0, this.pos + 1) + chunk + this.html.substring(this.pos + 1);
 
