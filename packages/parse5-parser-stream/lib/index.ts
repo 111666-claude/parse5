@@ -1,6 +1,12 @@
 /* oxlint-disable typescript/no-unsafe-declaration-merging, typescript/explicit-module-boundary-types -- The stream merges event overloads into the class and uses any in its end override. */
 import { Writable } from 'node:stream';
-import { Parser, type ParserOptions, type TreeAdapterTypeMap, type DefaultTreeAdapterMap } from 'parse5';
+import {
+    Parser,
+    type ParserOptions,
+    type TreeAdapterTypeMap,
+    type DefaultTreeAdapterMap,
+    type Checkpoint,
+} from 'parse5';
 
 /**
  * Streaming HTML parser with scripting support.
@@ -69,6 +75,32 @@ export class ParserStream<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap> 
      */
     public flushCharacters(): void {
         this.parser.tokenizer.flushCharacters();
+    }
+
+    /**
+     * Captures a recoverable checkpoint of the underlying tree parser at the current boundary.
+     *
+     * Call this between synchronous `write()` calls (never from a parser callback). The returned
+     * checkpoint retains the parser and tree state needed to continue from this point; the
+     * input already consumed is not retained. Restore it on this stream with
+     * {@link ParserStream.restoreCheckpoint} or on a fresh `ParserStream`/`CheckpointParser`.
+     *
+     * Note: a checkpoint taken while a `script` listener has suspended parsing (the stream is
+     * waiting for `resume()`) captures the suspended state; resume the script flow before
+     * checkpointing in that case.
+     */
+    public checkpoint(): Checkpoint<T> {
+        return this.parser.checkpoint();
+    }
+
+    /**
+     * Restores a checkpoint captured by {@link ParserStream.checkpoint} onto this stream's
+     * underlying parser, replacing its tree and parser/tokenizer state. The stream itself is
+     * not ended and can keep receiving chunks.
+     */
+    public restoreCheckpoint(checkpoint: Checkpoint<T>): this {
+        this.parser.restoreCheckpoint(checkpoint);
+        return this;
     }
 
     /**

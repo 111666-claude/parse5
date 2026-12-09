@@ -30,6 +30,18 @@ export {
 export { serialize, serializeOuter, type SerializerOptions } from './serializer/index.js';
 export { ERR as ErrorCodes, type ParserError, type ParserErrorHandler } from './common/error-codes.js';
 
+// Incremental parsing with recoverable checkpoints.
+export {
+    Checkpoint,
+    CheckpointParser,
+    IncrementalParser,
+    createCheckpointParser,
+    createIncrementalParser,
+    createParserCheckpoint,
+    restoreParserCheckpoint,
+    type CheckpointStateInfo,
+} from './checkpoint/index.js';
+
 /** @internal */
 export * as foreignContent from './common/foreign-content.js';
 export * as html from './common/html.js';
